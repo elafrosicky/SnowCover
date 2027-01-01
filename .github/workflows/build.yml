@@ -1,0 +1,39 @@
+name: Build SnowCover
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup vcpkg (pinned)
+        shell: pwsh
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git C:\vcpkg-snow
+          git -C C:\vcpkg-snow checkout 2024.01.12
+          C:\vcpkg-snow\bootstrap-vcpkg.bat -disableMetrics
+          $sha = git -C C:\vcpkg-snow rev-parse HEAD
+          $cfg = Get-Content vcpkg-configuration.json -Raw | ConvertFrom-Json
+          $cfg | Add-Member -Force -NotePropertyName "default-registry" -NotePropertyValue @{
+            kind = "git"; repository = "https://github.com/microsoft/vcpkg"; baseline = "$sha" }
+          $cfg | ConvertTo-Json -Depth 5 | Set-Content vcpkg-configuration.json
+          "VCPKG_ROOT=C:\vcpkg-snow" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Configure
+        run: cmake --preset release
+
+      - name: Build
+        run: cmake --build --preset release
+
+      - name: Package
+        shell: pwsh
+        run: Copy-Item build\Release\SnowCover.dll dist\SKSE\Plugins\
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SnowCover
+          path: dist
