@@ -10,13 +10,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup vcpkg (pinned)
+      - name: Setup vcpkg
         shell: pwsh
         run: |
           git clone https://github.com/microsoft/vcpkg.git C:\vcpkg-snow
-          git -C C:\vcpkg-snow checkout 2024.01.12
           C:\vcpkg-snow\bootstrap-vcpkg.bat -disableMetrics
-          $sha = git -C C:\vcpkg-snow rev-parse HEAD
+          $sha = git -C C:\vcpkg-snow rev-parse "2024.01.12^{commit}"
           $cfg = Get-Content vcpkg-configuration.json -Raw | ConvertFrom-Json
           $cfg | Add-Member -Force -NotePropertyName "default-registry" -NotePropertyValue @{
             kind = "git"; repository = "https://github.com/microsoft/vcpkg"; baseline = "$sha" }
