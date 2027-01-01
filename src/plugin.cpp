@@ -240,7 +240,7 @@ float4 main(float4 pos : SV_Position) : SV_Target0
 
 		c.sunDir = { 0, 0, 1, 0 };
 		if (sky->sun && sky->sun->light) {
-			const auto& s = sky->sun->light->world.rotate;
+			const auto& s = reinterpret_cast<RE::NiAVObject*>(sky->sun->light.get())->world.rotate;
 			c.sunDir = { -s.entry[0][0], -s.entry[1][0], -s.entry[2][0], 0 };
 		}
 		// TESWeather colour slots: 1 = fog near, 3 = ambient, 4 = sunlight
